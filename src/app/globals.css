@@ -120,10 +120,21 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+  }
+  body {
+    @apply bg-slate-950 text-slate-50;
+    scroll-behavior: smooth;
+  }
+
+  /* Smooth transitions */
+  a, button, input, select, textarea {
+    @apply transition-colors duration-200;
+  }
+
+  /* Better focus states */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-500;
   }
 }
