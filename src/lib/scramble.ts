@@ -1,44 +1,39 @@
-/**
- * Random scramble generator for 3x3 cube.
- * Generates WCA-style scrambles avoiding:
- * - Same move twice in a row (e.g. R R)
- * - Three consecutive moves on the same axis (e.g. R L R)
- */
+// WCA-style 3x3 scramble generator
 
-const FACES = ['U', 'D', 'R', 'L', 'F', 'B'] as const;
-const MODIFIERS = ['', "'", '2'] as const;
+const FACES = ['U', 'D', 'F', 'B', 'R', 'L'] as const;
+const MODS = ['', "'", '2'] as const;
 
-// Axis grouping: moves on the same axis
+// Axis groups: moves on the same axis are redundant back-to-back
 const AXIS: Record<string, number> = {
   U: 0, D: 0,
-  R: 1, L: 1,
-  F: 2, B: 2,
+  F: 1, B: 1,
+  R: 2, L: 2,
 };
 
-/**
- * Generate a random scramble string.
- * @param length Number of moves (default 20)
- */
-export function generateScramble(length: number = 20): string {
+export function generateScramble(length: 15 | 20 | 25 = 20): string {
   const moves: string[] = [];
   let lastFace = '';
-  let lastAxis = -1;
-  let secondLastAxis = -1;
+  let secondLastFace = '';
 
-  for (let i = 0; i < length; i++) {
-    let face: string;
-    do {
-      face = FACES[Math.floor(Math.random() * FACES.length)];
-    } while (
-      face === lastFace || // no same face twice
-      (AXIS[face] === lastAxis && AXIS[face] === secondLastAxis) // no 3 same-axis
-    );
+  while (moves.length < length) {
+    const face = FACES[Math.floor(Math.random() * FACES.length)];
 
-    const modifier = MODIFIERS[Math.floor(Math.random() * MODIFIERS.length)];
-    moves.push(face + modifier);
+    // Skip same face as last move
+    if (face === lastFace) continue;
 
-    secondLastAxis = lastAxis;
-    lastAxis = AXIS[face];
+    // Skip if same axis as last two moves (e.g. U D U is redundant)
+    if (
+      lastFace &&
+      secondLastFace &&
+      AXIS[face] === AXIS[lastFace] &&
+      AXIS[face] === AXIS[secondLastFace]
+    ) continue;
+
+    // Skip opposite face on same axis consecutively only if needed
+    // (U D is fine, but U D U is caught above)
+    const mod = MODS[Math.floor(Math.random() * MODS.length)];
+    moves.push(face + mod);
+    secondLastFace = lastFace;
     lastFace = face;
   }
 
