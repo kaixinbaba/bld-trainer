@@ -16,6 +16,7 @@ import {
 } from "@/lib/srs";
 import { EDGE_STICKERS } from "@/lib/speffz";
 import { Flashcard } from "@/components/Flashcard";
+import { speak, isSpeechAvailable, stopSpeech } from "@/lib/speech";
 
 // Build a quick lookup: letter → EdgeSticker
 const letterMap = Object.fromEntries(
@@ -140,6 +141,45 @@ function CompletionScreen({
   );
 }
 
+// ─── Voice Toggle Button ──────────────────────────────────────────────────────
+
+function VoiceToggle({
+  enabled,
+  available,
+  onToggle,
+}: {
+  enabled: boolean;
+  available: boolean;
+  onToggle: () => void;
+}) {
+  if (!available) {
+    return (
+      <button
+        disabled
+        title="您的浏览器不支持语音合成"
+        className="p-2 rounded-lg border border-slate-700 text-slate-600 cursor-not-allowed"
+      >
+        🔇
+      </button>
+    );
+  }
+
+  return (
+    <button
+      onClick={onToggle}
+      title={enabled ? "关闭语音模式" : "开启语音模式（自动朗读字母）"}
+      className={`p-2 rounded-lg border text-sm font-medium transition-colors flex items-center gap-1.5 ${
+        enabled
+          ? "bg-indigo-600 border-indigo-500 text-white"
+          : "border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-500"
+      }`}
+    >
+      <span>{enabled ? "🔊" : "🔈"}</span>
+      <span className="hidden sm:inline">{enabled ? "语音开" : "语音"}</span>
+    </button>
+  );
+}
+
 // ─── Main Training Page ───────────────────────────────────────────────────────
 
 export default function TrainingPage() {
@@ -150,6 +190,8 @@ export default function TrainingPage() {
   const [totalDue, setTotalDue] = useState(0);
   const [showStats, setShowStats] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [speechAvailable, setSpeechAvailable] = useState(false);
 
   // Load on mount
   useEffect(() => {
@@ -159,9 +201,26 @@ export default function TrainingPage() {
     setQueue(due);
     setTotalDue(due.length);
     setMounted(true);
+    setSpeechAvailable(isSpeechAvailable());
   }, []);
 
+  // Stop speech when component unmounts or voice is disabled
+  useEffect(() => {
+    if (!voiceEnabled) {
+      stopSpeech();
+    }
+  }, [voiceEnabled]);
+
   const currentCard = queue[0] ?? null;
+
+  const handleReveal = useCallback(() => {
+    if (voiceEnabled && currentCard) {
+      // Small delay to let the card animation start before speaking
+      setTimeout(() => {
+        speak(currentCard.letter);
+      }, 150);
+    }
+  }, [voiceEnabled, currentCard]);
 
   const handleRate = useCallback(
     (rating: Rating) => {
@@ -203,17 +262,34 @@ export default function TrainingPage() {
           <h1 className="text-3xl font-bold text-slate-100">记忆训练</h1>
           <p className="text-slate-400 text-sm mt-1">SRS 间隔重复 — Speffz 字母练习</p>
         </div>
-        <button
-          onClick={() => setShowStats((v) => !v)}
-          className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
-            showStats
-              ? "bg-indigo-600 border-indigo-500 text-white"
-              : "border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-500"
-          }`}
-        >
-          {showStats ? "隐藏统计" : "查看统计"}
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Voice Toggle */}
+          <VoiceToggle
+            enabled={voiceEnabled}
+            available={speechAvailable}
+            onToggle={() => setVoiceEnabled((v) => !v)}
+          />
+          {/* Stats Toggle */}
+          <button
+            onClick={() => setShowStats((v) => !v)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+              showStats
+                ? "bg-indigo-600 border-indigo-500 text-white"
+                : "border-slate-600 text-slate-400 hover:text-slate-200 hover:border-slate-500"
+            }`}
+          >
+            {showStats ? "隐藏统计" : "查看统计"}
+          </button>
+        </div>
       </div>
+
+      {/* Voice mode hint */}
+      {voiceEnabled && (
+        <div className="flex items-center gap-2 text-xs text-indigo-300 bg-indigo-900/30 border border-indigo-800 rounded-lg px-3 py-2">
+          <span>🔊</span>
+          <span>语音模式已开启 — 每张卡片出现时会自动朗读字母</span>
+        </div>
+      )}
 
       {/* Mode Toggle */}
       <div className="flex gap-1 bg-slate-800 p-1 rounded-lg w-fit">
@@ -253,6 +329,8 @@ export default function TrainingPage() {
       ) : currentCard && sticker ? (
         <Flashcard
           cardKey={currentCard.letter + mode}
+          voiceActive={voiceEnabled}
+          onReveal={handleReveal}
           front={
             mode === "pos2letter" ? (
               <div>

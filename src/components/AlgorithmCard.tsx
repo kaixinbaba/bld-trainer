@@ -9,6 +9,7 @@ interface AlgorithmCardProps {
 
 export default function AlgorithmCard({ algorithm }: AlgorithmCardProps) {
   const [copied, setCopied] = useState(false);
+  const [showDemo, setShowDemo] = useState(false);
 
   const handleCopy = async () => {
     try {
@@ -114,18 +115,33 @@ export default function AlgorithmCard({ algorithm }: AlgorithmCardProps) {
             </>
           )}
         </button>
-        <a
-          href={demoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          onClick={() => setShowDemo(!showDemo)}
           className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors duration-200"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          演示
-        </a>
+          {showDemo ? '关闭演示' : '演示'}
+        </button>
       </div>
+
+      {/* Demo embed iframe */}
+      {showDemo && (
+        <div className="mt-3">
+          <iframe
+            src={`${demoUrl}&view=embed`}
+            style={{
+              width: '100%',
+              height: '300px',
+              borderRadius: '0.5rem',
+              border: 'none',
+            }}
+            loading="lazy"
+            title={`Algorithm demo for ${algorithm.letterPair}`}
+          />
+        </div>
+      )}
     </div>
   );
 }

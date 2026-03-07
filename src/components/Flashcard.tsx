@@ -8,14 +8,30 @@ interface FlashcardProps {
   back: React.ReactNode;
   onRate: (rating: Rating) => void;
   cardKey: string; // used to reset flip state when card changes
+  /** Called when the card is first revealed (shown face-up). Use for voice mode. */
+  onReveal?: () => void;
+  /** If true, show a speaker indicator badge on the card. */
+  voiceActive?: boolean;
 }
 
-export function Flashcard({ front, back, onRate, cardKey }: FlashcardProps) {
+export function Flashcard({
+  front,
+  back,
+  onRate,
+  cardKey,
+  onReveal,
+  voiceActive,
+}: FlashcardProps) {
   const [flipped, setFlipped] = useState(false);
 
-  // Reset flip when card changes
+  // Reset flip when card changes; trigger onReveal for new card
   useEffect(() => {
     setFlipped(false);
+    // Fire onReveal when a new card appears (not when flipped)
+    if (onReveal) {
+      onReveal();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardKey]);
 
   const handleFlip = useCallback(() => {
@@ -42,6 +58,14 @@ export function Flashcard({ front, back, onRate, cardKey }: FlashcardProps) {
         style={{ perspective: "1000px" }}
         onClick={handleFlip}
       >
+        {/* Voice mode indicator */}
+        {voiceActive && (
+          <div className="absolute top-2 right-2 z-10 flex items-center gap-1 bg-indigo-700/80 text-indigo-200 text-xs px-2 py-0.5 rounded-full">
+            <span>🔊</span>
+            <span>语音模式</span>
+          </div>
+        )}
+
         <div
           className="relative transition-transform duration-500"
           style={{
